@@ -48,12 +48,14 @@ public class SerializedCTCModule
 
     public void Initialize(GameObject gameObject, CTCPatchingContext ctx, string jsonPath)
     {
+        // An interlocking, intermediate or crossover the patch doesn't touch stays as it is (a patch may only move one of
+        // the module's signals); only one the patch sets to null is deleted.
         if (Interlocking != null && ctx.ElementModified(jsonPath + ".interlocking"))
         {
             ctx.Logger.Debug($"Creating interlocking {Interlocking.Id}");
             Interlocking.CreateFor(gameObject, ctx);
         }
-        else if (gameObject.GetComponent<CTCInterlocking>() != null)
+        else if (Interlocking == null && gameObject.GetComponent<CTCInterlocking>() != null)
         {
             ctx.Logger.Debug($"Deleting existing interlocking {gameObject.name}");
             Object.DestroyImmediate(gameObject.GetComponent<CTCInterlocking>());
@@ -64,7 +66,7 @@ public class SerializedCTCModule
             ctx.Logger.Debug($"Creating intermediate {Intermediate.Id}");
             Intermediate.CreateFor(gameObject, ctx);
         }
-        else if (gameObject.GetComponent<CTCIntermediate>() != null)
+        else if (Intermediate == null && gameObject.GetComponent<CTCIntermediate>() != null)
         {
             ctx.Logger.Debug($"Deleting existing intermediate {gameObject.name}");
             Object.DestroyImmediate(gameObject.GetComponent<CTCIntermediate>());
@@ -75,7 +77,7 @@ public class SerializedCTCModule
             ctx.Logger.Debug($"Creating crossover {Crossover.Id}");
             Crossover.CreateFor(gameObject, ctx);
         }
-        else if (gameObject.GetComponent<CTCCrossover>() != null)
+        else if (Crossover == null && gameObject.GetComponent<CTCCrossover>() != null)
         {
             ctx.Logger.Debug($"Deleting existing crossover {gameObject.name}");
             Object.DestroyImmediate(gameObject.GetComponent<CTCCrossover>());
