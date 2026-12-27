@@ -108,7 +108,7 @@ public static class IntermediateRepair
         if (signal is not CTCAutoSignal auto || auto.interlockingRouteMapping == null)
             return false;
         var interlocking = signal.GetComponentInParent<CTCInterlocking>(true);
-        if (interlocking == null || interlocking.routes == null)
+        if (interlocking == null || interlocking.routes == null || interlocking.outlets == null)
             return false;
         foreach (var index in auto.interlockingRouteMapping)
         {
@@ -125,7 +125,7 @@ public static class IntermediateRepair
 
     private static bool HasOutlet(CTCInterlocking interlocking, CTCBlock block)
     {
-        foreach (var outlet in interlocking.outlets)
+        foreach (var outlet in interlocking.outlets ?? new List<CTCInterlocking.Outlet>())
         {
             if (outlet.blocks != null && outlet.blocks.Contains(block))
                 return true;

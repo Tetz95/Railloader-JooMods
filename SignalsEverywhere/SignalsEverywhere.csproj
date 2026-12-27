@@ -69,4 +69,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
+  <!-- The mod's version is the DLL's (Info.json only holds the base one), so an installed copy tells which build it is. -->
+  <Target Name="StampInfoVersion" AfterTargets="CopyFilesToOutputDirectory" BeforeTargets="CopyToGame;PrepareForPublishing" Condition="'$(RR)' == '2026'">
+    <WriteLinesToFile File="$(OutputPath)Info.json" Overwrite="true"
+      Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\Info.json').Replace('&quot;version&quot;: &quot;1.4.0&quot;', '&quot;version&quot;: &quot;$(AssemblyVersion)&quot;'))" />
+  </Target>
 </Project>

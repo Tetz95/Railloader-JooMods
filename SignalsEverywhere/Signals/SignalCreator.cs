@@ -222,13 +222,14 @@ public class SignalCreator
         var patched = SignalsEverywhere.Shared.GetMixintoJson("signals", OriginalData);
 
         PatchedData = patched.Value;
-        var ctx = CreateContext(patched.TouchedByPath);
-        
-        List<GameObject> gos = new();
-
         var result = patched.Value.ToObject<Dictionary<string, Dictionary<string, SerializedCTCModule>>>();
         if (result == null)
             throw new Exception("Couldn't deserialize signals");
+
+        Guarded(() => RemovedObjects.Destroy(root, OriginalData, result), "Removing the signal objects patches took out");
+        var ctx = CreateContext(patched.TouchedByPath);
+        
+        List<GameObject> gos = new();
         
         // TODO: This is some ugly and wonky implementation. But it's needed.
         // Triple signals in ALJ have their second head removed so we force br-we here.
@@ -275,8 +276,8 @@ public class SignalCreator
         }
         
         // Rebuilt signals and blocks first (live objects), then the intermediates beside a patched-in interlocking.
-        ReferenceRepair.Apply();
-        IntermediateRepair.Apply();
+        Guarded(ReferenceRepair.Apply, "Relinking references to rebuilt signals");
+        Guarded(IntermediateRepair.Apply, "Relinking intermediates");
 
         Graph.Shared.RebuildCollections();
         AccessTools.Field(typeof(CTCPanelController), "_cachedBlocks").SetValue(instance, null);
@@ -286,6 +287,19 @@ public class SignalCreator
                            $"{ctx.PredicateSignals.Count} predicate signals, {ctx.AutoSignals.Count} auto signals, " +
                            $"{ctx.Interlockings.Count} interlockings, {ctx.Crossovers.Count} crossovers, " +
                            $"{ctx.Intermediates.Count} intermediates");
+    }
+
+    // The signals are built whether or not a repair works; one that fails must not keep the steps after it from running.
+    private static void Guarded(Action step, string what)
+    {
+        try
+        {
+            step();
+        }
+        catch (Exception ex)
+        {
+            logger.Error(ex, $"{what} failed");
+        }
     }
 
     private GameObject? CreateModule(Transform root, CTCPatchingContext ctx, string id, SerializedCTCModule? module, string jsonPath)

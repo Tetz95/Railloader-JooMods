@@ -23,7 +23,7 @@ namespace SignalsEverywhere.Rr2026;
 // switches on; so they need both the signal milestone and the map feature. Each module object is added to the map
 // feature's gameObjectsEnableOnUnlock, which MapFeatureManager switches on and off as the feature unlocks, and is
 // switched to match the feature now. SignalsEverywhere switches modules back on whenever it rebuilds them, so this is
-// rechecked every two seconds.
+// rechecked every two seconds; the scene is only searched while something is missing or after a new map.
 internal static class MapFeatureGates
 {
     private sealed class Gate
@@ -43,6 +43,8 @@ internal static class MapFeatureGates
     private static readonly List<Gate> Gates = new List<Gate>();
     private static readonly HashSet<string> Reported = new HashSet<string>();
     private static float nextCheck;
+    private static Dictionary<string, MapFeature> knownFeatures;
+    private static Dictionary<string, Transform> knownRoots;
 
     private static readonly Serilog.ILogger Logger = Serilog.Log.ForContext(typeof(MapFeatureGates));
 
@@ -123,8 +125,10 @@ internal static class MapFeatureGates
 
     private static void Apply()
     {
-        Dictionary<string, MapFeature> features = null;
-        Dictionary<string, Transform> featureRoots = null;
+        // Objects of an unloaded map compare equal to null.
+        Dictionary<string, MapFeature> features = knownFeatures != null && knownFeatures.Values.All(f => f != null) ? knownFeatures : null;
+        Dictionary<string, Transform> featureRoots = knownRoots != null && knownRoots.Values.All(t => t != null) ? knownRoots : null;
+        bool complete = true;
         foreach (Gate gate in Gates)
         {
             features ??= UnityEngine.Object.FindObjectsByType<MapFeature>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -133,6 +137,7 @@ internal static class MapFeatureGates
             string id = Effective(gate, features);
             if (id == null || !features.TryGetValue(id, out MapFeature mapFeature))
             {
+                complete = false;
                 continue;   // no map loaded yet, or a route without this feature
             }
             // The feature not in use (the gate can switch once the progression has loaded) must not hold the modules.
@@ -142,6 +147,7 @@ internal static class MapFeatureGates
                 .GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First().transform);
             if (!featureRoots.TryGetValue(gate.Feature + " Module", out Transform root))
             {
+                complete = false;
                 continue;   // SignalsEverywhere hasn't built signals yet
             }
             foreach (string module in gate.Modules)
@@ -172,6 +178,8 @@ internal static class MapFeatureGates
                 }
             }
         }
+        knownFeatures = complete ? features : null;
+        knownRoots = complete ? featureRoots : null;
     }
 }
 

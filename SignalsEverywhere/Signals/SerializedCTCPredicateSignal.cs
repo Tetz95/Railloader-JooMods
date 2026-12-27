@@ -115,6 +115,12 @@ public class SerializedCTCPredicateSignal : SerializedCTCSignal
             Log.Information("SerializedCTCPredicateSignal: ApplyTo with crossover");
             extension = signal.gameObject.AddComponent<CTCPredicateSignalCrossoverExtension>();
         }
+        else if (!coPresent && extension != null)
+        {
+            // The crossover is gone: the signal goes by its ordinary conditions again.
+            Object.DestroyImmediate(extension);
+            extension = null;
+        }
         extension?.heads.Clear();
         
         signal.heads = new();

@@ -55,10 +55,11 @@ public class SerializedCTCModule
             ctx.Logger.Debug($"Creating interlocking {Interlocking.Id}");
             Interlocking.CreateFor(gameObject, ctx);
         }
-        else if (Interlocking == null && gameObject.GetComponent<CTCInterlocking>() != null)
+        else if (Interlocking == null && gameObject.GetComponentInChildren<CTCInterlocking>(true) != null)
         {
+            // Built-in modules can keep it on a child object (see SerializedCTCInterlocking.CreateFor).
             ctx.Logger.Debug($"Deleting existing interlocking {gameObject.name}");
-            Object.DestroyImmediate(gameObject.GetComponent<CTCInterlocking>());
+            Object.DestroyImmediate(gameObject.GetComponentInChildren<CTCInterlocking>(true));
         }
 
         if (Intermediate != null && ctx.ElementModified(jsonPath + ".intermediate"))
@@ -66,10 +67,10 @@ public class SerializedCTCModule
             ctx.Logger.Debug($"Creating intermediate {Intermediate.Id}");
             Intermediate.CreateFor(gameObject, ctx);
         }
-        else if (Intermediate == null && gameObject.GetComponent<CTCIntermediate>() != null)
+        else if (Intermediate == null && gameObject.GetComponentInChildren<CTCIntermediate>(true) != null)
         {
             ctx.Logger.Debug($"Deleting existing intermediate {gameObject.name}");
-            Object.DestroyImmediate(gameObject.GetComponent<CTCIntermediate>());
+            Object.DestroyImmediate(gameObject.GetComponentInChildren<CTCIntermediate>(true));
         }
 
         if (Crossover != null && ctx.ElementModified(jsonPath + ".crossover"))
