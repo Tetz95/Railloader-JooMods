@@ -387,6 +387,8 @@ public class CTCCrossover : MonoBehaviour
 
     private bool IsLined(Route route, IReadOnlyDictionary<TrackNode, SwitchSetting>? switchOverrides = null)
     {
+        if (Unlined.Is(this))
+            return false;
         for (int index = 0; index < switchSets.Count; ++index)
         {
             var switchSet = switchSets[index];

@@ -12,6 +12,17 @@ namespace SignalsEverywhere.Patches;
 [HarmonyPatchCategory("SignalsEverywhere")]
 public class CTCInterlocking_Patch
 {
+    // An interlocking with a switch that doesn't exist: no route of it is ever lined.
+    [HarmonyPrefix]
+    [HarmonyPatch("IsLined")]
+    private static bool IsLinedPrefix(CTCInterlocking __instance, ref bool __result)
+    {
+        if (!Unlined.Is(__instance))
+            return true;
+        __result = false;
+        return false;
+    }
+
     [HarmonyPatch("IsNextInterlockingTrafficAgainst")]
     private bool IsNextInterlockingTrafficAgainstPrefix(CTCInterlocking __instance, ref bool __result, IEnumerable<CTCBlock> blocks, CTCDirection direction,
         CTCTrafficFilter trafficFilter, IDiagnosticCollector diagnostics)

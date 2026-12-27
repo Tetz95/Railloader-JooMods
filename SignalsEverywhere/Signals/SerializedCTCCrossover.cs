@@ -132,14 +132,8 @@ public class SerializedCTCCrossover
         crossover.outlets = new();
         crossover.routes = new();
         crossover.signalGroups = new();
-        if (!ctx.HasSwitches(Id, SwitchSets))
-            return;
-        foreach (var set in SwitchSets)
-        {
-            CTCCrossover.SwitchSet ss = new();
-            ss.switchNodes = set.Select(s => ctx.NodesById[s]).ToList();
-            crossover.switchSets.Add(ss);
-        }
+        foreach (var nodes in ctx.Switches(crossover, Id, SwitchSets))
+            crossover.switchSets.Add(new CTCCrossover.SwitchSet { switchNodes = nodes });
 
         foreach (var o in Outlets)
             crossover.outlets.Add(o.Apply(ctx));

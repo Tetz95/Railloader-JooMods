@@ -80,15 +80,13 @@ public class SerializedCTCInterlocking
         interlocking.switchSets = new();
         interlocking.outlets = new();
         interlocking.routes = new();
-        if (!ctx.HasSwitches(Id, SwitchSets))
-            return;
-        foreach (var SwitchSet in SwitchSets)
+        foreach (var nodes in ctx.Switches(interlocking, Id, SwitchSets))
         {
             CTCInterlocking.SwitchSet set = new();
 #if RR2026
-            set.switchNodeIds = SwitchSet.Select(s => ctx.NodesById[s].id).ToList();
+            set.switchNodeIds = nodes.Select(n => n.id).ToList();
 #else
-            set.switchNodes = SwitchSet.Select(s => ctx.NodesById[s]).ToList();
+            set.switchNodes = nodes;
 #endif
             interlocking.switchSets.Add(set);
         }
