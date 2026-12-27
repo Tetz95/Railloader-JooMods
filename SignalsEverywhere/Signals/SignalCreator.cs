@@ -265,7 +265,8 @@ public class SignalCreator
             {
                 if (module.Value != null)
                 {
-                    module.Value.Finalize(ctx, section.Key + "." + module.Key);
+                    // One module with a mistake in it (a switch a map update took out) mustn't stop all signals.
+                    Guarded(() => module.Value.Finalize(ctx, section.Key + "." + module.Key), $"Filling in module {module.Key}");
                 }
             }
         }

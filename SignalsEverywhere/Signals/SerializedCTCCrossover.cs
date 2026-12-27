@@ -129,6 +129,11 @@ public class SerializedCTCCrossover
     public void ApplyTo(CTCCrossover crossover, CTCPatchingContext ctx)
     {
         crossover.switchSets = new();
+        crossover.outlets = new();
+        crossover.routes = new();
+        crossover.signalGroups = new();
+        if (!ctx.HasSwitches(Id, SwitchSets))
+            return;
         foreach (var set in SwitchSets)
         {
             CTCCrossover.SwitchSet ss = new();
@@ -136,15 +141,12 @@ public class SerializedCTCCrossover
             crossover.switchSets.Add(ss);
         }
 
-        crossover.outlets = new();
         foreach (var o in Outlets)
             crossover.outlets.Add(o.Apply(ctx));
 
-        crossover.routes = new();
         foreach (var r in Routes)
             crossover.routes.Add(r.Apply(ctx));
 
-        crossover.signalGroups = new();
         foreach (var g in SignalGroups)
             crossover.signalGroups.Add(g.Apply(ctx));
     }

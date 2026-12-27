@@ -24,13 +24,13 @@ public class SerializedCTCPredicateSignal : SerializedCTCSignal
             NextCtcSignal = predicates.nextSignal?.id;
         }
         
-        public CTCPredicateSignal.HeadPredicates Apply(CTCPatchingContext ctx, CTCPredicateSignalCrossoverExtension.HeadCrossoverPredicates? extensionHeads)
+        public CTCPredicateSignal.HeadPredicates Apply(CTCPatchingContext ctx, string signalId, CTCPredicateSignalCrossoverExtension.HeadCrossoverPredicates? extensionHeads)
         {
             CTCPredicateSignal.HeadPredicates headPredicates = new();
             headPredicates.predicates = new();
             foreach (var predicate in Predicates)
             {
-                headPredicates.predicates.Add(predicate.Apply(ctx, extensionHeads));
+                headPredicates.predicates.Add(predicate.Apply(ctx, signalId, extensionHeads));
             }
             headPredicates.nextSignal = ctx.GetSignal(NextCtcSignal);
             return headPredicates;
@@ -59,15 +59,30 @@ public class SerializedCTCPredicateSignal : SerializedCTCSignal
             Direction = predicate.direction;
         }
 
-        public CTCPredicateSignal.Predicate? Apply(CTCPatchingContext ctx, CTCPredicateSignalCrossoverExtension.HeadCrossoverPredicates? extensionHeads)
+        public CTCPredicateSignal.Predicate? Apply(CTCPatchingContext ctx, string signalId, CTCPredicateSignalCrossoverExtension.HeadCrossoverPredicates? extensionHeads)
         {
             CTCPredicateSignal.Predicate predicate = new CTCPredicateSignal.Predicate();
             predicate.type = Type;
             predicate.switchNode = SwitchNode != null ? Graph.Shared.GetNode(SwitchNode) : null;
             predicate.switchSetting = SwitchSetting ?? Track.Signals.SwitchSetting.Normal;
             predicate.blocks = ctx.GetBlocks(Blocks);
-            predicate.interlocking = Interlocking != null ? ctx.Interlockings[Interlocking] : null;
             predicate.direction = Direction ?? SignalDirection.Left;
+            // A condition on something that doesn't exist can never be checked: this head stays at Stop, the rest is built.
+            if (Interlocking != null)
+            {
+                if (ctx.Interlockings.TryGetValue(Interlocking, out var interlocking) && interlocking != null)
+                    predicate.interlocking = interlocking;
+                else
+                {
+                    ctx.Logger.Error($"Signal {signalId}: interlocking '{Interlocking}' in its conditions doesn't exist; that head stays at Stop");
+                    predicate.type = CTCPredicateSignal.PredicateType.AlwaysFalse;
+                }
+            }
+            if (Type == CTCPredicateSignal.PredicateType.Switch && predicate.switchNode == null)
+            {
+                ctx.Logger.Error($"Signal {signalId}: switch '{SwitchNode}' in its conditions doesn't exist; that head stays at Stop");
+                predicate.type = CTCPredicateSignal.PredicateType.AlwaysFalse;
+            }
             
             if (extensionHeads != null)
             {
@@ -101,7 +116,9 @@ public class SerializedCTCPredicateSignal : SerializedCTCSignal
             throw new SCPatchingException("Unable to instantiate new signal");
         }
         base.ApplyTo(signal, ctx);
-        ApplyTo(signal, ctx);
+        // At Stop until Finalize fills in the conditions: they can name blocks, signals and interlockings of modules that
+        // haven't been created yet.
+        signal.heads = new();
         ctx.PredicateSignals[signal.id] = signal;
         signal.gameObject.SetActive(true);
     }
@@ -130,11 +147,11 @@ public class SerializedCTCPredicateSignal : SerializedCTCSignal
             {
                 var extensionHeads = new CTCPredicateSignalCrossoverExtension.HeadCrossoverPredicates();
                 extension.heads.Add(extensionHeads);
-                signal.heads.Add(head.Apply(ctx, extensionHeads));
+                signal.heads.Add(head.Apply(ctx, signal.id, extensionHeads));
             }
             else
             {
-                signal.heads.Add(head.Apply(ctx, null));
+                signal.heads.Add(head.Apply(ctx, signal.id, null));
             }
         }
     }

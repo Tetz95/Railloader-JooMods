@@ -78,6 +78,10 @@ public class SerializedCTCInterlocking
     public void ApplyTo(CTCInterlocking interlocking, CTCPatchingContext ctx)
     {
         interlocking.switchSets = new();
+        interlocking.outlets = new();
+        interlocking.routes = new();
+        if (!ctx.HasSwitches(Id, SwitchSets))
+            return;
         foreach (var SwitchSet in SwitchSets)
         {
             CTCInterlocking.SwitchSet set = new();
@@ -89,13 +93,11 @@ public class SerializedCTCInterlocking
             interlocking.switchSets.Add(set);
         }
 
-        interlocking.outlets = new();
         foreach (var outlet in Outlets)
         {
             interlocking.outlets.Add(outlet.Apply(ctx));
         }
 
-        interlocking.routes = new();
         foreach (var route in Routes)
         {
             var rte = route.Apply(ctx);
