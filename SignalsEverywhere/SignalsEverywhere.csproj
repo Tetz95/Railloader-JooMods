@@ -41,7 +41,9 @@
   <ItemGroup Condition="'$(RR)' == '2026'">
     <_GameManaged Include="$(GameDir)\Railroader_Data\Managed\*.dll" Exclude="$(GameDir)\Railroader_Data\Managed\System*.dll;$(GameDir)\Railroader_Data\Managed\Mono*.dll;$(GameDir)\Railroader_Data\Managed\mscorlib.dll;$(GameDir)\Railroader_Data\Managed\netstandard.dll;$(GameDir)\Railroader_Data\Managed\Microsoft*.dll" />
     <GameAssembly Include="@(_GameManaged->'%(Filename)')" />
+    <!-- Built against 2.3.3, so it works when another mod's older copy loads first; 2.4.3 is what it ships (below). -->
     <PackageReference Include="Lib.Harmony" Version="2.3.3" />
+    <PackageDownload Include="Lib.Harmony" Version="[2.4.3]" />
     <Content Include="Info.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
   <ItemGroup Condition="'$(RR)' != '2026'">
@@ -73,5 +75,9 @@
   <Target Name="StampInfoVersion" AfterTargets="CopyFilesToOutputDirectory" BeforeTargets="CopyToGame;PrepareForPublishing" Condition="'$(RR)' == '2026'">
     <WriteLinesToFile File="$(OutputPath)Info.json" Overwrite="true"
       Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\Info.json').Replace('&quot;version&quot;: &quot;1.4.0&quot;', '&quot;version&quot;: &quot;$(AssemblyVersion)&quot;'))" />
+  </Target>
+  <Target Name="ShipHarmony" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(RR)' == '2026'">
+    <Delete Files="$(OutDir)0Harmony.dll" />
+    <Copy SourceFiles="$(NuGetPackageRoot)lib.harmony/2.4.3/lib/net48/0Harmony.dll" DestinationFolder="$(OutDir)" />
   </Target>
 </Project>
