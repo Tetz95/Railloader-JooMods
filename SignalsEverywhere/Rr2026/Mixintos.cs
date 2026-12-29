@@ -38,9 +38,15 @@ public static class Mixintos
         public HashSet<string> After { get; } = after;
     }
 
+    // The loaded mods with mixintos, in order: reading every mod folder's Info.json takes most of a tenth of a second
+    // with a few hundred mods. Kept until SignalsEverywhere forgets it (another map or mod set, a reload command).
+    private static List<Mod>? _mods;
+
+    public static void Forget() => _mods = null;
+
     public static IEnumerable<ModMixinto> Find(string modsDirectory, string identifier, Func<string, bool> isLoaded)
     {
-        foreach (Mod mod in Ordered(Mods(modsDirectory, isLoaded)))
+        foreach (Mod mod in _mods ??= Ordered(Mods(modsDirectory, isLoaded)))
         {
             if (mod.Mixintos[identifier] is not JArray files)
             {
@@ -112,7 +118,7 @@ public static class Mixintos
         }
     }
 
-    private static IEnumerable<Mod> Ordered(List<Mod> mods)
+    private static List<Mod> Ordered(List<Mod> mods)
     {
         var byId = mods.ToDictionary(m => m.Id, StringComparer.OrdinalIgnoreCase);
         var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

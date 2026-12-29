@@ -44,9 +44,8 @@ public class SignalCreator
         Serializer = JsonSerializer.CreateDefault(serializerSettings);
     }
 
-    public void CreateSignals(PatchHelper mergedJson, CTCPanelController instance)
+    public void CreateSignals(List<string> keys, CTCPanelController instance)
     {
-        List<string> keys = mergedJson.Value.Properties().Select(p => p.Name).ToList();
         Transform? root = GetCtcRoot(instance);
         if (root == null)
         {

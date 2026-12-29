@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using StrangeCustoms.Tracks;
 using Track;
@@ -17,9 +18,18 @@ public class CTCPatchingContext(Serilog.ILogger logger, IReadOnlyDictionary<stri
     public Dictionary<string, CTCAutoSignal> AutoSignals { get; set; } = new();
     public Dictionary<string, CTCBlock> Blocks { get; set; } = new();
 
+    // The changed paths, lower case and in order: asked for every signal, block and module, against a few thousand paths.
+    private string[]? _touched;
+
     public bool ElementModified(string key)
     {
-        return TouchedKeys.Keys.Any(s => s.ToLower().StartsWith(key.ToLower()));
+        _touched ??= TouchedKeys.Keys.Select(s => s.ToLowerInvariant()).OrderBy(s => s, StringComparer.Ordinal).ToArray();
+        key = key.ToLowerInvariant();
+        int at = Array.BinarySearch(_touched, key, StringComparer.Ordinal);
+        if (at >= 0) return true;
+        // The first path after it: any path that starts with the key comes right there.
+        at = ~at;
+        return at < _touched.Length && _touched[at].StartsWith(key, StringComparison.Ordinal);
     }
     
     /// <summary>

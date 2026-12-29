@@ -97,6 +97,7 @@ public class SignalsEverywhere : SingletonPluginBase<SignalsEverywhere>, IModTab
 #endif
         
         Messenger.Default.Register<GraphDidChangeEvent>(this, _ => RegisterSignals());
+        Messenger.Default.Register<MapWillUnloadEvent>(this, _ => ForgetSignalFiles());
         Messenger.Default.Register<CTCFeatureChange>(this, _ => CTCPanel.Shared?.TryRebuild());
         Messenger.Default.Register<ProgressionStateDidChange>(this, _ => CTCPanel.Shared?.TryRebuild());
     }
@@ -131,6 +132,24 @@ public class SignalsEverywhere : SingletonPluginBase<SignalsEverywhere>, IModTab
     }
     
     private bool _loaded = false;
+
+    // The features the signal files add modules to. The game rebuilds its track collections some 30 times while a map
+    // loads, and each time asks for them; reading every mod's files each time took about 0.1 s, so they're read once
+    // per map. BuildSignals always reads the files themselves.
+    private List<string>? _signalFeatures;
+
+    private List<string> SignalFeatures => _signalFeatures ??=
+        GetMixintoJson("signals", null).Value.Properties().Select(p => p.Name).ToList();
+
+    // Another map, other mods or changed files: read them again when next needed.
+    private void ForgetSignalFiles()
+    {
+        _signalFeatures = null;
+#if RR2026
+        Mixintos.Forget();
+#endif
+    }
+
     public void RegisterSignals()
     {
         CTCPanelController instance = Object.FindAnyObjectByType<CTCPanelController>(FindObjectsInactive.Include);
@@ -139,8 +158,8 @@ public class SignalsEverywhere : SingletonPluginBase<SignalsEverywhere>, IModTab
             logger.Warning("Couldn't find CTC Panel");
             return;
         }
-        logger.Information("Patching signals");
-        _signalCreator.CreateSignals(GetMixintoJson("signals", null), instance);
+        logger.Debug("Patching signals");
+        _signalCreator.CreateSignals(SignalFeatures, instance);
         _loaded = true;
     }
 
@@ -148,7 +167,7 @@ public class SignalsEverywhere : SingletonPluginBase<SignalsEverywhere>, IModTab
     {
         if (!_loaded)
         {
-            _signalCreator.CreateSignals(GetMixintoJson("signals", null), instance);
+            _signalCreator.CreateSignals(SignalFeatures, instance);
             _loaded = true;
         }
         
@@ -199,6 +218,7 @@ public class SignalsEverywhere : SingletonPluginBase<SignalsEverywhere>, IModTab
     public void ModSetChanged(Func<string, bool> isLoaded)
     {
         _isLoaded = isLoaded;
+        ForgetSignalFiles();
         PanelLayout = null;
         logger.Information("Mod set changed: signal mods are read again on the next build");
     }
@@ -285,6 +305,7 @@ public class SignalsEverywhere : SingletonPluginBase<SignalsEverywhere>, IModTab
         }
         try
         {
+            ForgetSignalFiles();
             RegisterSignals();
             BuildSignals(CTCPanelController.Shared);
             return "Signals reloaded";
@@ -298,6 +319,7 @@ public class SignalsEverywhere : SingletonPluginBase<SignalsEverywhere>, IModTab
 
     public string ReloadPanel()
     {
+        ForgetSignalFiles();
         LoadPanelLayout();
         InitializeCtcPanel();
         return "CTCPanel reloaded";
@@ -338,6 +360,7 @@ public class SignalsEverywhere : SingletonPluginBase<SignalsEverywhere>, IModTab
             {
                 try
                 {
+                    ForgetSignalFiles();
                     RegisterSignals();
                     BuildSignals(CTCPanelController.Shared);
                     Console.Log("Signals reloaded");
